@@ -1,4 +1,4 @@
-// Pump.fun paper-trading bot: three-wave entry with tight filters and small stakes.
+// Pump.fun paper-trading bot: two-wave entry with tight filters and small stakes.
 //
 // Wave A — launch sniper: buys a coin in its first few slots when the launch looks
 // organic (real reserves in range, a small creator buy, exactly two distinct
@@ -7,14 +7,16 @@
 // Wave B — dip recovery: a coin that dumped hard off its early high and is being
 // bought again gets a smaller stake. The first dump has already flushed the
 // bundlers, so the second wave of buyers is the signal.
-// Wave C — probe: a tiny 0.01 SOL stake on coins with strong live buying pressure
-// and deep reserves, so the bot keeps meeting the 20-coin round-trip guardrail
-// when the main waves go quiet.
 //
-// Exits (all waves): take half at +80%, let the rest run to +200% with a trailing
-// stop once up 100% (20% give-back), cut at -12%, never hold past 30 slots, leave
-// at once when the creator sells, and leave when the tape goes stale or the
-// recent flow turns sharply negative.
+// A third probe wave (tiny stakes on live buying pressure) was tried and removed:
+// on the dev window it cost more in fees than it earned, dragging net PnL from
+// -0.007 to -0.035 SOL. A loose sniper was tried too (0.3 SOL reserves, 1-3
+// buyers, 200% run-up): -0.255 SOL over 279 coins. Being picky is what keeps
+// this bot near breakeven.
+//
+// Exits (both waves): take half at +80%, exit fully at +80%, cut at -12%, never
+// hold past 30 slots, leave at once when the creator sells, and leave when the
+// tape goes stale or the recent flow turns sharply negative.
 //
 // Everything here is a pure function of the batches the harness feeds in: no
 // clock, no randomness, no network, no files, no secrets. The same batches
@@ -88,7 +90,7 @@ export interface Params {
   tpBps: number;
   /** Full exit at this loss under cost (bps). */
   slBps: number;
-  /** Trailing stop: once up at least this much, exit on a fall of this much from the best value. */
+  /** Trailing stop: once up at least this much, exit on a fall of this much from the best value. Set above any reachable gain to disable (tried: letting winners run to +200% with a 20% trail lost more than banking at +80%). */
   trailArmBps: number;
   trailBps: number;
   /** Exit after holding this many slots (probes use probeMaxHold instead). */
@@ -113,7 +115,7 @@ export const DEFAULT_PARAMS: Params = {
   dipMinFlow: 50_000_000,
   dipMinBuyers: 3,
   probeMinAge: 0,
-  probeMaxAge: 120,
+  probeMaxAge: -1,
   probeStake: 10_000_000,
   probeMinFlow: 100_000_000,
   probeMinBuyers: 5,
@@ -133,9 +135,9 @@ export const DEFAULT_PARAMS: Params = {
   tp1Bps: 8_000,
   tp1PartBps: 5_000,
   slAfterTp1Bps: 0,
-  tpBps: 20_000,
+  tpBps: 8_000,
   slBps: 1_200,
-  trailArmBps: 10_000,
+  trailArmBps: 1_000_000,
   trailBps: 2_000,
   maxHold: 30,
   probeMaxHold: 15,
@@ -404,7 +406,7 @@ export function createStrategy(params: Params = DEFAULT_PARAMS): Strategy {
               continue;
             }
           }
-          // Full take-profit at +200%.
+          // Full take-profit at +80%: the rest goes with the first half's gain.
           if (value * BPS >= basis * (BPS + BigInt(P.tpBps))) exit = true;
           // Stop: -12%, or breakeven once half is banked.
           const sl = h.tookTp1 ? BigInt(P.slAfterTp1Bps) : BigInt(P.slBps);

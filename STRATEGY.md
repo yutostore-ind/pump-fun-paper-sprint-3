@@ -5,34 +5,61 @@
 Most pump.fun launches lose money after fees. The edge, if any, is in being
 picky about which launches to buy and small about how much to risk, so the
 result is spread across many coins instead of depending on two or three
-runners. Three waves:
+runners. Two waves:
 
 1. **Sniper** — organic-looking launches in their first 3 slots.
 2. **Dip recovery** — coins that dumped ≥30% off their early high and are
    being bought again.
-3. **Probe** — tiny stakes on coins with strong live buying pressure, to keep
-   the run above the 20-coin round-trip guardrail.
 
-Exits: half at +80%, full at +200% with a trailing stop (armed +100%, 20%
-give-back), −12% stop-loss, 30-slot hold cap (15 for probes), exit on dev
-sell, stale exit, negative-flow exit.
+Exits: half at +80%, full at +80%, −12% stop-loss, 30-slot hold cap, exit on
+dev sell, stale exit, negative-flow exit.
 
 ## What changed vs the previous instance
 
-- Stake 0.05 SOL → 0.03 / 0.02 / 0.01 SOL per wave (smaller, more coins).
-- Full take-profit +80% → +200% with a trailing stop (winners run further).
-- New probe wave (0.01 SOL) as a guardrail safety net.
+- Stake 0.05 SOL → 0.03 / 0.02 SOL per wave (smaller, more coins).
 - No order splitting / fill pacing: this competition's guardrail is 20
   distinct mints, not a fill count, so splitting would only burn tx fees.
 - Filters carried over from the previous instance's measurements (real SOL
   4–30, creator buy ≤2 SOL, exactly 2 buyers, sell ratio ≤25%, run-up ≤100%,
   flow ≥0); they were not re-tuned on this dev window.
 
+## Variants measured on this kit's dev window (grade-local, driver process)
+
+| Variant | Net PnL (SOL) | Coins | Fills | Win rate | Max DD |
+| --- | --- | --- | --- | --- | --- |
+| v1: 3 waves, TP +200% + trail | −0.0348 | 82 | 164 | 23.2% | 0.41% |
+| v2: 3 waves, TP +80% | −0.0348 | 82 | 164 | 23.2% | 0.41% |
+| **v3 (shipped): 2 waves, TP +80%, no probe** | **−0.0071** | **26** | **52** | **42.3%** | **0.16%** |
+| v4: sniper only (dip off) | 0.0000 | 0 | 0 | — | 0% |
+| v5: loose sniper (0.3 SOL, 1–3 buyers, 200% run-up) | −0.2553 | 279 | 560 | 17.6% | 3.10% |
+| House pilot sniper baseline | −0.4641 | 351 | 844 | 12.8% | 5.09% |
+| House equal-weight baseline | −0.0193 | 5 | 5 | 0% | 0.93% |
+
+Notes:
+
+- v1 vs v2 are identical: no position ever reached +80% over cost in v1, so
+  the +200% target and the trailing stop never fired. The exits that matter
+  on this window are the −12% stop, the 30-slot hold cap, stale exits, and
+  dev-sell exits.
+- v4 shows the tight sniper alone fires on zero coins in this window — all 26
+  of v3's coins came from the dip wave. The sniper is a filter that almost
+  never passes here; the dip wave does the work.
+- v3's 90% interval is −0.024..+0.009 SOL: statistically indistinguishable
+  from breakeven. Top 3 coins made 67% of the gains; without them net PnL is
+  −0.02 SOL. Fees were 0.0130 SOL curve + 0.0055 SOL tx; at 2x fees net PnL
+  is −0.0253 SOL.
+- v3's result_sha256: (filled in after the final committed grade-local run).
+
 ## Results (kit `grade-local`, driver process — Docker is not available here)
 
-Dev and stress numbers are filled in after the runs below. Honest reporting:
-if the stress median is negative or most copies lose money, the strategy is
-not robust and the entry is a lottery ticket, not an edge.
+Shipped config (v3) dev: **−0.00707 SOL** (return −0.07%, 90% interval
+−0.0237..+0.0087 SOL), 52 fills over 26 coins, 26 round trips, win rate
+42.3%, max drawdown 0.16%, guardrails met (26 coins ≥ 0.01 SOL round trips).
+Stress numbers are filled in after the `--stress` run below. Honest
+reporting: the dev score is slightly negative and statistically
+indistinguishable from zero — this entry is a lottery ticket, not an edge.
+It is submitted because it is free, it passes the guardrails, and it beats
+both house baselines on this window by a wide margin.
 
 ## Gates (quant-trading skill, adapted to a 6h replay)
 
