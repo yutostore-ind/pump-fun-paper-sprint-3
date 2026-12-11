@@ -48,7 +48,20 @@ Notes:
   from breakeven. Top 3 coins made 67% of the gains; without them net PnL is
   −0.02 SOL. Fees were 0.0130 SOL curve + 0.0055 SOL tx; at 2x fees net PnL
   is −0.0253 SOL.
-- v3's result_sha256: (filled in after the final committed grade-local run).
+- v3's result_sha256: `eec2fed12d5b7a7b87ba82a7cb5b2f8d1628eb832564f312c8d8b854a86e460e`
+  (grade-local, driver process, committed HEAD `4e47125`).
+
+## Stress (kit `grade-local --stress`, 20 rebuilt copies)
+
+- Median **−0.02 SOL**, p10 −0.04, p10/p90 −0.04/−0.01 SOL; **20 of 20 copies
+  lost money**; dev score above 19 of 20 copies.
+- Kit warnings: dev score above 90% of the rebuilt copies; half or more of
+  the copies lost money.
+- Verdict: **not robust**. The dev score (−0.007 SOL) is already slightly
+  negative and the stress copies are all negative. This entry is a lottery
+  ticket, not an edge — same honest conclusion as the previous instance
+  (dev +0.086, stress median −0.07, 18/20 lost), only with a smaller
+  downside per copy.
 
 ## Results (kit `grade-local`, driver process — Docker is not available here)
 
